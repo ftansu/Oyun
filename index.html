@@ -142,6 +142,8 @@ body.touch #keysHint,body.touch #hudTR{display:none}
 #caught.show .tryAgain{transform:scale(1)}
 #stonePill{position:absolute;left:16px;top:62px}
 #stonePill b{color:#ffe45c;font-size:24px}
+#questPill{position:absolute;left:16px;top:112px}#questPill.pop{animation:fpop .45s}
+@media (max-height:520px){#questPill{top:82px}}
 #stonePill small{opacity:.7}
 #stonePill.pop{animation:fpop .45s}
 @keyframes fpop{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
@@ -274,7 +276,7 @@ body.s2 #replay{top:calc(12px + env(safe-area-inset-top,0px))}
   <h1>DENİZ <span>&amp;</span> LİMON</h1>
   <p>Bir macera seni bekliyor...</p>
   <button id="btnStart" class="btn" type="button">▶ OYNA</button>
-  <div id="ver">v5 · 23.12.2026</div>
+  <div id="ver">v6 · 23.12.2026</div>
   <div id="stageSel">
     <button id="btnNew" class="stage" type="button" style="display:none" aria-label="Mağaraya baştan başla"><span class="pic">↺</span><b>&nbsp;</b><small>Baştan</small></button>
     <button id="btnS1" class="stage" type="button" aria-label="1. Aşama: Mağara"><span class="pic">🐻</span><b>1</b><small>Mağara</small></button>
@@ -311,6 +313,7 @@ body.s2 #replay{top:calc(12px + env(safe-area-inset-top,0px))}
   <div id="warn"><div id="warnText">🐻</div><div id="warnSub"></div><div id="warnBar"><div id="warnFill"></div></div></div>
   <div id="statBox"><span>🚶</span><b>YÜRÜ</b></div>
   <div id="goalPill" class="pill"></div>
+  <div id="questPill" class="pill" style="display:none"></div>
   <div id="msg"></div>
   <div id="keysHint">↑ ↓ İleri / Geri &nbsp;·&nbsp; ← → Yana &nbsp;·&nbsp; Fare: Bak &nbsp;·&nbsp; Tık: Taş at &nbsp;·&nbsp; F: Fener</div>
 </div>
@@ -1030,8 +1033,8 @@ function buildMap(){
   STOPS=[{i:0,kind:'arena',x:MEYDAN.x0,trig:0.5,stopX:1e9,x0:MEYDAN.x0,x1:MEYDAN.x1,cx:MEYDAN.cx,home:{x:42,y:cyAt(42)},
       bells:[[24.5,8.6,3],[31,-10.4,1],[37.5,8.8,4]].map(function(q){return {x:q[0],y:cyAt(q[0])+q[1],k:q[2],glow:0};})},
     {i:1,kind:'jump',room:0,x:STOP_X[0]+0.5,y:CYA[STOP_X[0]],trig:12,exitX:77,behind:true},
-    {i:2,kind:'statue',x:STOP_X[1],y:CYA[STOP_X[1]],trig:8,goalX:STOP_X[1]+8,stopX:STOP_X[1]+9},
-    {i:3,kind:'jump',room:1,x:STOP_X[2]+0.5,y:CYA[STOP_X[2]],trig:8,exitX:152},
+    {i:2,kind:'statue',x:STOP_X[1],y:CYA[STOP_X[1]],trig:8,goalX:STOP_X[1]+13.5,stopX:1e9,spot:{x:STOP_X[1]+2,y:cyAt(STOP_X[1]+2)+4.4},guardX:STOP_X[1]+11},
+    {i:3,kind:'jump',room:1,x:STOP_X[2]+0.5,y:CYA[STOP_X[2]],trig:8,exitX:152,behind:true},
     LAKEG.rock];
   // ---- gizli mağaralar ----
   for(i=0;i<UPROOMS.length;i++)UPROOMS[i].blobs.forEach(function(b){carve(b[0],b[1],b[2]);});
@@ -1110,6 +1113,8 @@ function buildArt(){
     g.fillStyle='rgba(90,130,60,0.7)';for(i=0;i<14;i++)ell(g,18+Math.random()*164,96-Math.random()*20,4+Math.random()*7,3+Math.random()*4);
     return c;})();
   // ayı
+  // bal peteği
+  ART.comb=cv(96,96);(function(g){[[34,32],[62,32],[20,56],[48,56],[76,56],[34,80],[62,80]].forEach(function(q,n){g.beginPath();for(var k=0;k<6;k++){var a=Math.PI/6+k*Math.PI/3;g.lineTo(q[0]+15.5*Math.cos(a),q[1]*0.98+15.5*Math.sin(a));}g.closePath();g.fillStyle=n%3?'#ffb92e':'#ffd766';g.fill();g.lineWidth=4;g.strokeStyle='#b56a08';g.stroke();ell(g,q[0]-4,q[1]-5,4,3,'rgba(255,255,255,0.6)');});})(ART.comb.getContext('2d'));
   ART.bearSide=[];for(i=0;i<8;i++){var c=cv(360,232);drawBearSide(c.getContext('2d'),i/8*Math.PI*2);ART.bearSide.push(c);}
   ART.bearFront=[];for(i=0;i<2;i++){c=cv(260,250);drawBearFront(c.getContext('2d'),i);ART.bearFront.push(c);}
   ART.bearBack=[];for(i=0;i<4;i++){c=cv(260,250);drawBearBack(c.getContext('2d'),i);ART.bearBack.push(c);}
@@ -1166,6 +1171,8 @@ function buildDecor(){
   rock(2,76,110,18,1.15);stalag(2,76,110,8);stalac(2,76,110,8,true);
   for(i=0;i<10;i++){var x=78+R()*32,ix=x|0,y=CYA[ix]+(R()-.5)*2*Math.min(LWA[ix],RWA[ix])*0.8;if(!cellFree(x,y))continue;h=0.7+R()*0.6;addDecor({img:ART.glow[i%2],x:x,y:y,z:WALL_H-h,h:h,w:h*0.55,emissive:1});if(i%3===0)addLight(x,y,WALL_H-0.6,[0.4,1.0,0.8],0.5,2.2,1);}
   // 4 büyük mağara (112-150): kristaller
+  // bal tuzağı: ayı ve küp yeri uzaktan görünsün
+  (function(S){addLight(S.guardX-1.2,cyAt(S.guardX),1.7,[1.0,0.75,0.45],1.7,4.2,1);addLight(S.spot.x-0.8,S.spot.y-0.6,1.8,[1.0,0.8,0.4],1.4,3.6,1);})(STOPS[2]);
   for(i=0;i<16;i++){p=wallSpot(R,114,149,0.6+R()*1.2);if(p){var purple=i%2===0;h=0.7+R()*1.0;var img=purple?ART.crystalP[i%4<2?0:1]:ART.crystalC[i%4<2?0:1];addDecor({img:img,x:p.x,y:p.y,z:0,h:h,w:h*img.width/img.height,emissive:1,cr:0.4});if(i%2===0||i%5===0)addLight(p.x,p.y,0.8,purple?[0.8,0.4,1.0]:[0.3,0.9,1.0],1.1,2.8,1);}}
   stalac(3,114,149,16,true);stalag(3,114,149,10);rock(3,114,149,5);
   for(i=0;i<8;i++){x=116+R()*32;ix=x|0;y=CYA[ix]+(R()-.5)*2*Math.min(LWA[ix],RWA[ix])*0.75;if(!cellFree(x,y)||nearHideZone(x,y)||inEncounterLane(x,y)||Math.abs(y-CYA[ix])<1.8)continue;h=1.4+R()*1.3;img=ART.stalag[3][i%2];addDecor({img:img,x:x,y:y,z:0,h:h,w:h*img.width/img.height,cr:0.35,shadow:1});}
@@ -1466,7 +1473,7 @@ function startEncounter(i){
 // Mağarada tek bir ayı var: meydanda arkada kalan ayı biraz sonra Deniz'in peşinden gelir.
 // keep: ayı görünen yerinden başlar (ışınlanmaz); yakınsa daha geç yola çıkar.
 function startChase(keep,delay){
-  if(!keep){BEAR.x=player.x-13;BEAR.y=cyAt(BEAR.x);}
+  if(!keep||player.x-BEAR.x>25){BEAR.x=player.x-13;BEAR.y=cyAt(BEAR.x);}
   var gap=dist2(BEAR.x,BEAR.y,player.x,player.y);
   BEAR.state='CHASE';BEAR.pose=null;BEAR.t=delay+Math.max(0,10-gap)/2;BEAR.visible=true;BEAR.alpha=1;BEAR.vx=BEAR.vy=0;BEAR.growlT=1;game.exposure=0;AudioSys.growl(0.18,1.2);
 }
@@ -1492,7 +1499,7 @@ function updateBear(dt){
       BEAR.vx=(nx-BEAR.x)/dt;BEAR.vy=(ny-BEAR.y)/dt;BEAR.x=nx;BEAR.y=ny;
       if(enc.rock.lake){
         // göl: ayı kıyıda koklar; Deniz su altındayken uykusu gelir, esner ve uyur
-        if(LAKE.active&&LAKE.under)BEAR.hiddenT+=dt;
+        if(LAKE.active&&LAKE.under){BEAR.hiddenT+=dt;var nn=Math.min(5,Math.floor(BEAR.hiddenT/0.85));if(nn>LAKE.notes){LAKE.notes=nn;AudioSys.tone(CNOTE[[4,2,3,1,0][nn-1]],0.9,'triangle',0.3,{a:0.05});FXP.push({x:BEAR.x-0.3,y:BEAR.y,z:1.7,vz:0.5,life:1.6,img:ART.note});lakePill(true);}}
         BEAR.growlT-=dt;if(BEAR.growlT<=0){BEAR.growlT=2.6+Math.random()*2;AudioSys.sniff(0.6*volByDist()+0.2);}
         if(BEAR.hiddenT>=4.5&&BEAR.wanderT>=1.0){BEAR.state='YAWN';BEAR.t=2.0;BEAR.vx=0;BEAR.vy=0;AudioSys.yawn();}
       }else{
@@ -1589,8 +1596,9 @@ function updateCaught(dt){
     if(c.bt>1.6&&!c.done){c.done=true;var r=ENC[game.ei].rock;player.x=r.x-7;player.y=cyAt(r.x-7);player.a=corridorAngle(player.x);player.pitch=0;
       BEAR.x=r.x+15;var b=bearBounds(BEAR.x);BEAR.y=(b[0]+b[1])/2;if(r.lake){BEAR.x=r.x+13;BEAR.y=SLEEP.y;}
       BEAR.state='IDLE';BEAR.t=2.5;BEAR.visible=true;BEAR.alpha=1;BEAR.hiddenT=0;BEAR.vx=0;BEAR.vy=0;
-      if(r.behind)startChase(false,3.5);
-      for(var hk in HINT)HINT[hk].t=game.time+4;}
+      if(r.behind)startChase(false,3.5);else if(r.kind==='statue'){if(ENC[game.ei].fails>=2)r.spot.y=cyAt(r.spot.x);startStatue(r);} // iki yakalanmadan sonra küp yeri yolun ortasına gelir
+
+      delete HINT.honey;for(var hk in HINT)HINT[hk].t=game.time+4;}
     if(c.bt>2.7){game.caught=null;show('caught',false);}
   }
   setCam(fpCam(),false);
@@ -1604,10 +1612,11 @@ function updateCaught(dt){
 var LAKE={active:false,phase:'',t:0,under:false,breath:1,lock:0,keyHold:false,btnHold:false,asleep:false,deniz:{x:0,y:0},bub:[],exitT:0,bubT:0};
 function lakeCam(){return {x:LAKEG.cam.x,y:LAKEG.cam.y,z:LAKEG.cam.z,a:LAKEG.cam.a,pitch:LAKEG.cam.pitch};}
 function startLake(){
-  LAKE.active=true;LAKE.phase='enter';LAKE.t=0;LAKE.under=false;LAKE.breath=1;LAKE.lock=0;LAKE.asleep=false;LAKE.bub=[];LAKE.exitT=0;
+  LAKE.active=true;LAKE.notes=0;BEAR.hiddenT=0;LAKE.phase='enter';LAKE.t=0;LAKE.under=false;LAKE.breath=1;LAKE.lock=0;LAKE.asleep=false;LAKE.bub=[];LAKE.exitT=0;
   LAKE.fromCam=fpCam();LAKE.toCam=lakeCam();LAKE.dFrom={x:player.x,y:player.y};LAKE.dTo={x:LAKEG.swim.x,y:LAKEG.swim.y};
   player.hidden=true;player.moving=false;game.exposure=0;AudioSys.splash(1);show('touch',false);joyReset();game.lastAct=game.time;
 }
+function lakePill(on){show('goalPill',on);if(!on)return;var h='';for(var i=0;i<5;i++)h+='<i class="'+(i<LAKE.notes?'on':'')+'">🎵</i>';el('goalPill').innerHTML=h;}
 function setUnder(on){
   if(LAKE.under===on)return;LAKE.under=on;el('under').classList.toggle('on',on);AudioSys.setUnder(on);
   if(on)AudioSys.dive();else AudioSys.gasp(LAKE.breath<0.05);
@@ -1617,7 +1626,7 @@ function updateLake(dt){
   if(LAKE.phase==='enter'){
     k=ease(LAKE.t/1.0);LAKE.deniz.x=lerp(LAKE.dFrom.x,LAKE.dTo.x,k);LAKE.deniz.y=lerp(LAKE.dFrom.y,LAKE.dTo.y,k);player.x=LAKE.deniz.x;player.y=LAKE.deniz.y;
     setCam(lerpCam(LAKE.fromCam,LAKE.toCam,k),k>0.2);
-    if(LAKE.t>=1.0){LAKE.phase='swim';LAKE.t=0;show('breathBtn',true);}
+    if(LAKE.t>=1.0){LAKE.phase='swim';LAKE.t=0;lakePill(true);show('breathBtn',true);}
   }else if(LAKE.phase==='swim'){
     var hold=(LAKE.keyHold||LAKE.btnHold)&&!LAKE.asleep;
     if(hold)game.lastAct=game.time;
@@ -1631,7 +1640,7 @@ function updateLake(dt){
     var bb=el('breathBtn');bb.style.setProperty('--b',LAKE.breath.toFixed(3));bb.classList.toggle('held',LAKE.under);bb.classList.toggle('low',LAKE.under&&LAKE.breath<0.3);
     var sw=Math.sin(game.time*0.8)*0.03;setCam({x:LAKEG.cam.x,y:LAKEG.cam.y,z:LAKEG.cam.z+Math.sin(game.time*1.3)*0.03,a:LAKEG.cam.a+sw,pitch:LAKEG.cam.pitch},true);
     if(LAKE.asleep){LAKE.exitT+=dt;if(LAKE.exitT>1.6){
-      LAKE.phase='exit';LAKE.t=0;setUnder(false);show('breathBtn',false);
+      LAKE.phase='exit';LAKE.t=0;lakePill(false);setUnder(false);show('breathBtn',false);
       LAKE.fromCam={x:cam.x,y:cam.y,z:cam.z,a:cam.a,pitch:cam.pitch};LAKE.toCam={x:LAKEG.out.x,y:LAKEG.out.y,z:EYE,a:corridorAngle(LAKEG.out.x),pitch:0};
       LAKE.dFrom={x:player.x,y:player.y};LAKE.dTo={x:LAKEG.out.x,y:LAKEG.out.y};AudioSys.splash(0.8);}}
   }else if(LAKE.phase==='exit'){
@@ -1656,6 +1665,15 @@ function updateStones(dt){
     if(Math.abs(f.x-player.x)<1.2&&(!f.z||UP.jz>f.z-1.25)&&dist2(f.x,f.y,player.x,player.y)<0.95){f.got=true;f.t=0;BAG.n++;if(!f.re){STONE_GOT++;STONES_GOT.push(f.id);}AudioSys.pickup();updateStoneHUD(true);
       if(BAG.first)hint('stone',IS_TOUCH?'Taş buldun! Atmak istediğin yere dokun!':'Taş buldun! Nişan al ve tıkla!',2);}
   }
+}
+// görev eşyası: boş küp -> bal dolu küp -> (ayıya verilir) -> ninni
+var _quest='';
+function updateQuest(){
+  var n=game.ei,t='';
+  if(n===1)t=UP.active?'':'🍯 0 / 5'; // odalarda sayaç üstte zaten görünür
+  else if(n===2&&(STAT.phase===''||STAT.phase==='carry'))t='🍯 5 / 5';
+  else if(n===4&&!LAKE.active)t='🎵 5 / 5';
+  if(t===_quest)return;_quest=t;var e=el('questPill');e.style.display=t?'':'none';e.textContent=t;e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');
 }
 function updateStoneHUD(pop){el('fNum').textContent=BAG.n;if(pop){var p=el('stonePill');p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop');}}
 
@@ -1772,9 +1790,9 @@ function stoneNoise(x,y){
   var enc=ENC[game.ei],kind=enc&&enc.active&&!enc.done?enc.rock.kind:'';
   if(UP.active){if(UP.room.i===1)UP.room.goals.forEach(function(g){if(dist2(g.x,g.y,x,y)<1.8){g.glow=1;AudioSys.tone(CNOTE[g.k],0.5,'sine',0.1,{echo:true});}});return;}
   if(kind==='arena'){arenaNoise(x,y);return;}
-  if(kind==='statue'){if(STAT.phase!=='jar'){STAT.phase='away';STAT.t=3.2;BEAR.q=1.4;}return;}
+  if(kind==='statue'){BEAR.q=1.4;if(/away|warn|look/.test(STAT.phase)){STAT.phase='away';STAT.t=3.2;}return;}
   if((kind==='jump'||kind==='lake')&&/IDLE|APPROACH|WANDER|LOOKING|LURE|CHASE/.test(BEAR.state)){
-    var bx=enc.rock.behind?clamp(x,24,Math.max(24,BEAR.x)):clamp(x,enc.rock.x+3,enc.rock.x+17),b=bearBounds(bx);
+    var bx=enc.rock.behind?clamp(x,enc.rock.x-30,Math.max(enc.rock.x-30,BEAR.x)):clamp(x,enc.rock.x+3,enc.rock.x+17),b=bearBounds(bx);
     BEAR.state='LURE';BEAR.t=0.4;BEAR.q=1.4;BEAR.tgtX=bx;BEAR.tgtY=kind==='lake'?SLEEP.y:clamp(y,b[0],b[1]);game.exposure=0;}
 }
 
@@ -1839,7 +1857,7 @@ function updateArena(dt){
   if(A.notice>=1){A.notice=0;A.fails++;A.soft=1.3;P.moving=false;BEAR.q=0;AudioSys.sniff(1);AudioSys.growl(0.08,0.7);burst(BEAR.x,BEAR.y,1.7,ART.heart,3);
     Voice.say('Ayı seni kokladı! Kayanın yanına saklan.',{who:'limon',prio:4,showText:true});}
 }
-function arenaDone(){BEAR.pose=null;BEAR.vx=BEAR.vy=0;BEAR.q=0;BEAR.state='QUIET';ARENA.notice=0;ARENA.cover=false;encounterComplete();Voice.say('Harika! Ayıyı şaşırttın!',{who:'limon',prio:3,showText:true});}
+function arenaDone(){BEAR.pose=null;BEAR.vx=BEAR.vy=0;BEAR.q=0;BEAR.state='QUIET';ARENA.notice=0;ARENA.cover=false;encounterComplete();AudioSys.pickup();Voice.say('Harika! Bir bal küpü buldun, ama boş. Bal bulmalıyız!',{who:'limon',prio:3,showText:true});}
 function arenaHints(){
   var A=ARENA;if(A.soft>0)return;
   if(game.flashOn&&A.time>0.5){hint('light',IS_TOUCH?'Ayı ışığa gelir! Fener düğmesine basıp kapat.':'Ayı ışığa gelir! F tuşuyla feneri kapat.',3);if(A.time<6)return;}
@@ -1849,41 +1867,49 @@ function arenaHints(){
   else hint('pick','Yerden taş topla!',2);
 }
 
-// ---- 3) heykel oyunu ----
-var STAT={phase:'',t:0,looks:0,fails:0,push:0,hit:false,jar:null,run:0};
+// ---- 3) bal tuzağı: dolu küpü parlayan yere koy; ayı bala gelir, yerken sessizce geç ----
+// phase: carry (küp Deniz'de, ayı yolu tutar) -> come (ayı bala yürür) -> away / warn / look (yer, arada kafasını kaldırır)
+var STAT={phase:'',t:0,looks:0,fails:0,hit:false,jar:null,run:0};
 function startStatue(r){
-  STAT.phase='away';STAT.t=2.8;STAT.looks=0;STAT.fails=0;STAT.push=0;STAT.hit=false;STAT.jar={x:r.goalX,y:cyAt(r.goalX),r:0};
-  BEAR.x=r.x+12.5;BEAR.y=cyAt(BEAR.x);BEAR.state='STATUE';BEAR.pose='back';BEAR.visible=true;BEAR.alpha=1;BEAR.vx=BEAR.vy=0;
+  STAT.phase='carry';STAT.t=0;STAT.looks=0;STAT.fails=0;STAT.hit=false;STAT.jar=null;
+  BEAR.x=r.guardX;BEAR.y=cyAt(BEAR.x);BEAR.state='STATUE';BEAR.pose='front';BEAR.visible=true;BEAR.alpha=1;BEAR.vx=BEAR.vy=0;
   AudioSys.sniff(0.5);
 }
 function statueActive(){var e=ENC[game.ei];return !!(e&&e.active&&!e.done&&e.rock.kind==='statue');}
 function updateStatue(dt){
   if(!statueActive())return;
-  var r=ENC[game.ei].rock,J=STAT.jar;
-  if(STAT.phase==='jar'){
-    // bal küpü yuvarlanır, ayı sevinçle peşinden gider
-    STAT.t+=dt;J.x+=6.2*dt;J.y+=(cyAt(J.x)-J.y)*Math.min(1,dt*6);J.r+=dt*9;
-    if(STAT.t>0.75){BEAR.pose='back';BEAR.x+=5.6*dt;BEAR.y+=(cyAt(BEAR.x)-BEAR.y)*Math.min(1,dt*4);BEAR.ph+=dt*9;BEAR.vx=5.6;
-      if(Math.random()<dt*7)FXP.push({x:BEAR.x-0.3,y:BEAR.y+(Math.random()-.5),z:1.7,vz:0.7,life:1.2,img:ART.heart});
-      STAT.run-=dt;if(STAT.run<=0){STAT.run=0.3;AudioSys.bearStep(0.5);}}
-    if(STAT.t>1.9)BEAR.alpha=Math.max(0,BEAR.alpha-dt*2);
-    if(STAT.t>2.4){BEAR.visible=false;BEAR.alpha=0;BEAR.state='QUIET';BEAR.pose=null;STAT.phase='';STAT.jar=null;encounterComplete();}
+  if(game.caught)return;
+  var r=ENC[game.ei].rock,Q=r.spot,P=player;
+  if(STAT.phase==='carry'){
+    BEAR.ph+=dt*1.2;
+    if(dist2(P.x,P.y,Q.x,Q.y)<1.5){
+      STAT.phase='come';STAT.jar={x:Q.x,y:Q.y,r:0};BEAR.pose=null;BEAR.q=1.2;AudioSys.pop();AudioSys.sparkle();burst(Q.x,Q.y,0.8,ART.sparkY,10);
+      Voice.say('Balı koydun! Ayı kokusunu aldı, geliyor. Öbür tarafa kaç!',{who:'limon',prio:4,showText:true});return;}
+    // küpü koymadan geçmeye çalışırsa ayı koşar
+    if(P.x>r.guardX-4.5&&hasLOS(P.x,P.y,BEAR.x,BEAR.y)){BEAR.pose=null;caught();}
     return;
   }
-  if(STAT.push>0){STAT.push-=dt;moveEntity(player,-5*dt,(cyAt(player.x)-player.y)*Math.min(1,dt*3),player.r,true);player.moving=false;}
-  if(dist2(player.x,player.y,J.x,J.y)<1.7||player.x>r.goalX-0.3){
-    STAT.phase='jar';STAT.t=0;BEAR.pose='front';BEAR.q=0;AudioSys.pop();AudioSys.sparkle();
-    Voice.say('Bal küpü yuvarlandı! Ayı balın peşine düştü!',{who:'limon',prio:3,showText:true});return;
+  if(STAT.phase==='come'){
+    STAT.t+=dt;if(STAT.t<1.2)return;
+    if(dist2(P.x,P.y,Q.x,Q.y)<3){var pa=P.y-Q.y;moveEntity(P,-1.2*dt,-3*dt,P.r,true);}
+    BEAR.stepT-=dt;if(BEAR.stepT<=0){BEAR.stepT=0.45;AudioSys.bearStep(0.5);}
+    if(bearSpeedTo(Q.x+0.9,Q.y+0.2,3.2,dt)<0.2){BEAR.vx=BEAR.vy=0;STAT.phase='away';STAT.t=3.4;burst(Q.x,Q.y,1.6,ART.heart,5);}
+    return;
   }
+  if(P.x>r.goalX){ // geçti: ayı arkada balını yemeye devam eder
+    STAT.phase='';BEAR.pose='back';BEAR.q=0;BEAR.vx=BEAR.vy=0;BEAR.state='QUIET';encounterComplete();
+    Voice.say('Geçtik! Ayının karnı doyuyor.',{who:'limon',prio:3,showText:true});return;}
+  STAT.run-=dt;if(STAT.phase==='away'&&STAT.run<=0){STAT.run=0.9;FXP.push({x:BEAR.x-0.3,y:BEAR.y+(Math.random()-.5),z:1.7,vz:0.7,life:1.2,img:ART.heart});AudioSys.tone(240,0.09,'triangle',0.06,{to:170});}
   STAT.t-=dt;
   if(STAT.phase==='away'){BEAR.pose='back';BEAR.ph+=dt*1.2;
+    if(STAT.t<=0&&STAT.fails>=4)STAT.t=3; // çok takılırsa ayı artık kafasını kaldırmaz
     if(STAT.t<=0){STAT.phase='warn';STAT.t=0.8;STAT.looks++;AudioSys.tone(660,0.12,'triangle',0.12,{});AudioSys.tone(880,0.16,'triangle',0.12,{delay:0.14});
-      if(STAT.looks<=2||STAT.fails)Voice.say('Heykel ol, dur!',{who:'limon',prio:4});}
+      if(STAT.looks<=2||STAT.fails)Voice.say('Dur, kıpırdama!',{who:'limon',prio:4});}
   }else if(STAT.phase==='warn'){BEAR.pose='side';if(STAT.t<=0){STAT.phase='look';STAT.t=STAT.fails>=2?1.2:1.7;STAT.hit=false;AudioSys.sniff(0.7);}}
   else if(STAT.phase==='look'){BEAR.pose='front';
-    if(player.moving&&!STAT.hit&&STAT.t<(STAT.fails>=2?0.8:1.4)&&player.x>r.x-10&&hasLOS(player.x,player.y,BEAR.x,BEAR.y)){
-      STAT.hit=true;STAT.fails++;STAT.push=0.55;AudioSys.ouch();
-      Voice.say(STAT.fails===1?'Ayı seni gördü! Bakınca kıpırdama.':'Olsun, tekrar dene! Ayı dönünce yürü.',{who:'limon',prio:4,showText:true});}
+    if(player.moving&&!STAT.hit&&STAT.t<(STAT.fails>=2?0.8:1.4)&&player.x>r.x-3&&hasLOS(player.x,player.y,BEAR.x,BEAR.y)){
+      STAT.hit=true;STAT.fails++;AudioSys.ouch();UP.white=1;player.x=r.x-5;player.y=cyAt(player.x)-2;player.a=corridorAngle(player.x);player.moving=false;
+      Voice.say(STAT.fails===1?'Ayı seni gördü! Kafasını kaldırınca kıpırdama.':'Olsun, tekrar dene! Ayı yerken yürü.',{who:'limon',prio:4,showText:true});}
     if(STAT.t<=0){STAT.phase='away';STAT.t=(STAT.fails>=2?3.4:1.9)+Math.random()*0.5;AudioSys.tone(523,0.12,'sine',0.1,{to:784});
       if(STAT.looks===1)Voice.say('Şimdi yürü!',{who:'limon',prio:4});}
   }
@@ -1907,13 +1933,13 @@ function enterRoom(){
   player.x=R.entry.x;player.y=R.entry.y;player.a=R.entry.a;player.pitch=0;player.hidden=false;player.r=0.28;
   BEAR.visible=false;BEAR.alpha=0;BEAR.pose=null;BEAR.q=0;
   setCam(fpCam(),false);upTouch(true);goalPill(true);AudioSys.sparkle();game.lastAct=game.time;
-  Voice.say(R.i===0?'Vay, tavanda gizli bir bahçe! Beş ateş böceğine dokun!':'Bak, kristaller şarkı söylüyor! Parlayan kristale koş!',{who:'limon',prio:4,showText:true});
+  Voice.say(R.i===0?'Vay, gizli bir bahçe! Ateş böcekleri bal saklıyor. Beş balı topla, küpü doldur!':'Bu kristaller bir ninni biliyor! Beş notayı topla, parlayan kristale koş!',{who:'limon',prio:4,showText:true});
 }
-function goalPill(on){var p=el('goalPill');show('goalPill',on);if(!on)return;var h='';for(var i=0;i<5;i++)h+='<i class="'+(i<UP.got?'on':'')+'">'+(UP.room.i===0?'✨':'🎵')+'</i>';p.innerHTML=h;}
+function goalPill(on){var p=el('goalPill');show('goalPill',on);if(!on)return;var h='';for(var i=0;i<5;i++)h+='<i class="'+(i<UP.got?'on':'')+'">'+(UP.room.i===0?'🍯':'🎵')+'</i>';p.innerHTML=h;}
 function openSlide(){
   if(UP.open)return;UP.open=true;UP.openAt=UP.t;AudioSys.pop();AudioSys.sparkle();burst(UP.room.slide.x,UP.room.slide.y,0.8,ART.sparkP,14);
   if(UP.room.i===1){var tune=[0,2,4,2,3,1,0,4];tune.forEach(function(n,i){AudioSys.tone(CNOTE[n],0.35,'triangle',0.13,{delay:0.3+i*0.2,echo:true});});}
-  Voice.say('Gökkuşağı kaydırağı açıldı! Haydi, üstüne atla!',{who:'limon',prio:4,showText:true});
+  Voice.say(UP.room.i===0?(UP.got<5?'Bu kadar bal yeter!':'Küp bal doldu!')+' Bunu aç ayıya verelim. Gökkuşağına atla!':'Ninniyi öğrendik! Ayıyı bununla uyutacağız. Gökkuşağına atla!',{who:'limon',prio:4,showText:true});
 }
 function updateRoom(dt){
   var R=UP.room,i;UP.t+=dt;
@@ -1937,7 +1963,7 @@ function updateRoom(dt){
       g.near=nearC;}
   }
   // çocuk takılırsa kaydırak kendiliğinden açılır
-  if(!UP.open&&UP.t>50)openSlide();
+  if(!UP.open&&UP.t>75)openSlide();
   UP.noteT-=dt;if(UP.noteT<=0&&R.i===0){UP.noteT=0.7+Math.random()*0.9;AudioSys.tone(CNOTE[Math.floor(Math.random()*5)]*2,0.6,'sine',0.022,{echo:true});}
   if(UP.open&&UP.jz<0.4&&UP.t-UP.openAt>0.7&&dist2(R.slide.x,R.slide.y,player.x,player.y)<1.15)startSlide();
 }
@@ -1993,7 +2019,10 @@ function pushV4Sprites(L){
   if(!up){
     for(i=0;i<STOPS.length;i++){var s=STOPS[i];if(s.kind!=='jump'||Math.abs(s.x-cam.x)>30)continue;mush(s,ART.bounce[s.room]);
       if(!ENC[i].done&&!UP.active)for(var q=0;q<5;q++){var u=(t*0.6+q/5)%1;L.push({img:ART.sparkY,x:s.x+Math.cos(q*2.5+t)*0.7,y:s.y+Math.sin(q*2.5+t)*0.7,z:0.6+u*2.1,h:0.2,w:0.2,emissive:1,additive:1,alpha:1-u});}}
-    if(STAT.jar&&statueActive()){var J=STAT.jar;L.push({img:ART.honey[Math.floor(J.r)%8],x:J.x,y:J.y,z:0,h:0.8,w:0.8,shadow:1,emissive:1});
+    if(!ENC[0].done)L.push({img:ART.honey[0],x:MEYDAN.x1+0.4,y:cyAt(MEYDAN.x1)+1.2,z:0,h:0.7,w:0.7,shadow:1,emissive:1});
+    if(statueActive()&&STAT.phase==='carry'){var sp=ENC[2].rock.spot;L.push({img:ART.shaft,x:sp.x,y:sp.y,z:0,h:3,w:2,emissive:1,additive:1,alpha:0.4+0.12*Math.sin(t*4)});
+      for(i=0;i<8;i++){var ha=t*1.2+i*Math.PI/4;L.push({img:ART.sparkY,x:sp.x+Math.cos(ha)*1.1,y:sp.y+Math.sin(ha)*1.1,z:0.1+0.1*Math.sin(t*3+i),h:0.32,w:0.32,emissive:1,additive:1});}}
+    if(STAT.jar){var J=STAT.jar;L.push({img:ART.honey[Math.floor(J.r)%8],x:J.x,y:J.y,z:0,h:0.8,w:0.8,shadow:1,emissive:1});
       for(i=0;i<3;i++){var a=t*1.7+i*2.1;L.push({img:ART.sparkY,x:J.x+Math.cos(a)*0.6,y:J.y+Math.sin(a)*0.6,z:0.6+0.2*Math.sin(t*2+i),h:0.2,w:0.2,emissive:1,additive:1});}}
     var AR=STOPS[0];if(cam.x<70){AR.bells.forEach(function(c){var gl=c.glow||0;L.push({img:ART.songC[c.k],x:c.x,y:c.y,z:0,h:1.5*(1+0.1*gl),w:1.35,emissive:1});if(gl>0.05)L.push({img:ART.sparkY,x:c.x-0.02,y:c.y,z:0,h:2.2,w:2.2,emissive:1,additive:1,alpha:gl});});
       if(arenaOn())for(i=0;i<8;i++){var gu=(t*0.5+i/8)%1;L.push({img:ART.sparkY,x:AR.x1+0.6,y:cyAt(AR.x1)+Math.sin(i*2.6)*2,z:gu*2.6,h:0.3,w:0.3,emissive:1,additive:1,alpha:1-gu});}}
@@ -2014,7 +2043,8 @@ function pushV4Sprites(L){
     if(f.got){var e=ease((t-f.at)/0.9),fa=player.a+(i-2)*0.3+Math.sin(t*0.8+i*1.7)*0.08;fx=lerp(fx,player.x+Math.cos(fa)*2.4,e);fy=lerp(fy,player.y+Math.sin(fa)*2.4,e);fz=lerp(fz,1.68+UP.jz+0.07*Math.sin(t*2.3+i*1.3),e);sz=lerp(sz,0.17,e);}
     else if(!up)continue;
     L.push({img:ART.sparkY,x:fx+0.02,y:fy,z:fz-sz*0.55,h:sz*2.1,w:sz*2.1,emissive:1,additive:1,alpha:0.5+0.3*Math.sin(t*5+i)});
-    L.push({img:ART.fly[Math.floor(t*12+i)%2],x:fx,y:fy,z:fz,h:sz,w:sz*1.15,emissive:1});}
+    L.push({img:ART.fly[Math.floor(t*12+i)%2],x:fx,y:fy,z:fz,h:sz,w:sz*1.15,emissive:1});
+    if(!f.got)L.push({img:ART.comb,x:f.x,y:f.y,z:0.35+0.05*Math.sin(t*2.4+i),h:0.62,w:0.62,emissive:1});}
   for(i=0;i<FXP.length;i++){var p=FXP[i];L.push({img:p.img,x:p.x,y:p.y,z:p.z,h:0.24,w:0.24,emissive:1,additive:p.img!==ART.heart,alpha:Math.min(1,p.life*1.5)});}
 }
 // ---- yeni çizimler ----
@@ -2173,13 +2203,13 @@ function renderCaveScene(dt){
 var VW=1280,VH=720,FL={},forest={phase:'title',t:0,dx:300,camX:0,limonA:0,line:0,typed:0,ly:0,birdT:2};
 var FIREFLIES=[];for(var fi=0;fi<40;fi++)FIREFLIES.push({x:Math.random()*VW,y:300+Math.random()*380,ph:Math.random()*6,sp:0.5+Math.random()});
 // Tekrar oynarken kısa intro (ilk izlemeden sonra)
-var DLG_SHORT=["Deniz! Mağaranın sonunda kafesteyim, beni kurtar!","Taş at, ayı sese gitsin. Sen saklan, sonra geç!"];
-function introSeen(){try{return localStorage.getItem('denizLimonIntro5')==='1';}catch(e){return false;}}
-function markIntroSeen(){try{localStorage.setItem('denizLimonIntro5','1');}catch(e){}}
+var DLG_SHORT=["Deniz! Mağaranın sonunda kafesteyim, beni kurtar!","Ayı aç ve uykusuz. Ona bal bulalım, sonra ninniyle uyutalım!"];
+function introSeen(){try{return localStorage.getItem('denizLimonIntro6')==='1';}catch(e){return false;}}
+function markIntroSeen(){try{localStorage.setItem('denizLimonIntro6','1');}catch(e){}}
 function curDLG(){return forest.short?DLG_SHORT:DLG;}
-// Hikâye: Gri Büyü Limon'u kafese kapattı, ayının da uykusunu kaçırdı. Ayı kötü değil, uykusuz ve huysuz.
-// Meydan: taşla şaşırt -> peşinden gelir -> mantar: Deniz'i arar, ileri koşar -> bal yer -> geri gelir -> gölde uyur.
-var DLG=["Deniz! Benim, Limon! Beni duyabiliyor musun?","Gri Büyü beni mağaranın sonunda bir kafese kapattı.","Mağarada bir ayı var. Kötü değil, ama Gri Büyü uykusunu kaçırdı. Çok huysuz!","Taş atarsan ayı sese gider. Sen kayanın yanına saklan, sonra geç.","Sakın ayının yanından geçme, koşup yakalar! Hadi Deniz, seni bekliyorum!"];
+// Hikâye: Gri Büyü Limon'u kafese kapattı, ayıyı da aç ve uykusuz bıraktı. Amaç: ayıyı doyur, uyut, Limon'u kurtar.
+// Her oyunun kazancı sonrakinde kullanılır: meydan -> boş küp; bahçe -> küpe bal; bal ayıya -> geç; kristaller -> ninni; göl -> ayı uyur.
+var DLG=["Deniz! Benim, Limon! Beni duyabiliyor musun?","Gri Büyü beni mağaranın sonunda bir kafese kapattı.","Mağarada bir ayı var. Kötü değil, sadece aç ve uykusuz. O yüzden çok huysuz!","Ona bal bulup karnını doyuralım, sonra ninniyle uyutalım!","Taş atarsan ayı sese gider. Sen saklan, sonra geç. Yanından geçersen koşup yakalar!"];
 function pine(g,x,base,h,col){g.fillStyle=col;for(var k=0;k<4;k++){var y=base-h*0.15-k*h*0.22,w=h*(0.34-k*0.06);g.beginPath();g.moveTo(x-w,y);g.lineTo(x,y-h*0.38);g.lineTo(x+w,y);g.closePath();g.fill();}g.fillRect(x-h*0.02,base-h*0.16,h*0.04,h*0.16);}
 function buildForest(){
   var R=mulberry(77),g,i,x,y,c;
@@ -2317,13 +2347,14 @@ function updateHUD(dt){
     el('warnFill').style.width=Math.round(clamp(game.exposure/expMax(),0,1)*100)+'%';
     el('warnBar').style.visibility=game.exposure>0.05?'visible':'hidden';
     // yönlendirme: ilk kayada ve gölde söylenir; sonraki kayalarda sadece Deniz takılırsa
-    if(lake)hint('lake','Ayı yine geliyor, ama esniyor! Hemen göle gir!',3);
-    else if(enc.rock.kind==='jump')hint('jump'+game.ei,game.ei===1?'Ayı arkamızdan geliyor! Kırmızı mantara koş, tavana zıpla!':'Ayı balı bitirdi, geri geliyor! Mor mantara koş, zıpla!',3);
+    if(lake)hint('lake','Ayının uykusu var ama uyuyamıyor! Göle gir, ninniyle uyutalım!',3);
+    else if(enc.rock.kind==='jump')hint('jump'+game.ei,game.ei===1?'Ayı arkamızdan geliyor! Kırmızı mantara koş, tavana zıpla!':'Ayı balı bitirdi, arkamızdan geliyor! Mor mantara koş, zıpla!',3);
   }
   warn.style.display=showWarn?'block':'none';
   // yön oku: hedef görüş alanının dışındaysa göster (kayada her zaman)
   var tg=null;
   if(showWarn&&enc.rock.kind==='jump')tg=enc.rock;
+  else if(statueActive()&&!game.caught)tg=STAT.phase==='carry'?enc.rock.spot:{x:enc.rock.goalX+2,y:cyAt(enc.rock.goalX+2)};
   else if(UP.active&&UP.phase==='room'){
     if(UP.open)tg=UP.room.slide;
     else if(UP.room.i===1)tg=UP.room.goals[UP.order[UP.got]];
@@ -2338,18 +2369,19 @@ function updateHUD(dt){
   if(tg&&arenaOn()){var ga=angDiff(player.a,Math.atan2(tg.y-player.y,tg.x-player.x));arrow.className=Math.abs(ga)>0.5?(ga>0?'r':'l'):'';}
   el('flashBtn').classList.toggle('pulse',arenaOn()&&game.flashOn);
   // heykel oyunu işareti (meydanda: kaya yanında saklanma işareti)
-  var sb=el('statBox'),so=statueActive()&&STAT.phase!=='jar'&&!game.caught;sb.className=so?('show '+(STAT.phase==='away'?'go':'stop')):'';
+  var sb=el('statBox'),so=statueActive()&&/away|warn|look/.test(STAT.phase)&&!game.caught;sb.className=so?('show '+(STAT.phase==='away'?'go':'stop')):'';
   if(arenaOn()&&ARENA.cover&&ARENA.soft<=0){sb.className='show go';sb.firstElementChild.textContent='🤫';sb.lastElementChild.textContent='SAKLANDIN';}
   if(so){var ic=STAT.phase==='away'?'🚶':'✋';if(sb.firstElementChild.textContent!==ic){sb.firstElementChild.textContent=ic;sb.lastElementChild.textContent=STAT.phase==='away'?'YÜRÜ':'DUR';}
-    hint('stat','Ayı önümüze geçmiş! Sana bakınca dur, dönünce bal küpüne yürü!',3);}
+    hint('stat','Ayı bal yiyor! O yerken yürü, bakınca dur!',3);}
+  if(statueActive()&&STAT.phase==='carry'&&!game.caught)hint('honey','Ayı yolu kapatmış! Bal küpünü parlayan yere koy!',3);
   if(UP.active&&UP.phase==='room'){
     if(UP.open)hint('slide','Gökkuşağına doğru yürü!',2,null,true);
-    else hint('room'+UP.room.i,UP.room.i===0?'Işıldayan ateş böceklerine dokun!':'Parlayan kristale koş!',2,null,true);
+    else hint('room'+UP.room.i,UP.room.i===0?'Işıldayan balları topla!':'Nota için parlayan kristale koş!',2,null,true);
   }
   if(arenaOn())arenaHints();
   else if(LAKE.active&&LAKE.phase==='swim'&&!LAKE.asleep){
-    hint('breath',IS_TOUCH?'Nefesini tut! Mavi düğmeye basılı tut!':'Nefesini tut! Boşluk tuşuna basılı tut!',3);
-  }else if(game.sleepMsgT>0)hint('sleep',"Karnı tok, uykusu geldi. Ayı uyudu! Şimdi bana gel!",3);
+    hint('breath',IS_TOUCH?'Sen suda saklan, ben ninniyi söyleyeyim! Mavi düğmeye basılı tut!':'Sen suda saklan, ben ninniyi söyleyeyim! Boşluk tuşuna basılı tut!',3);
+  }else if(game.sleepMsgT>0)hint('sleep',"Ninni işe yaradı, ayı uyudu! Şimdi bana gel!",3);
 }
 
 // =====================================================================
@@ -2529,7 +2561,7 @@ function updateCave(dt){
   game.dripT-=dt;if(game.dripT<=0){game.dripT=1.2+Math.random()*3.5;AudioSys.drip(0.8+Math.random()*0.5);}
   if(BEAR.state==='SLEEPING'){game.snoreT-=dt;if(game.snoreT<=0){game.snoreT=3.2;AudioSys.snore(clamp(1-dist2(player.x,player.y,BEAR.x,BEAR.y)/22,0,1));}}
   if(player.x>ROOM_X-30){game.chirpT-=dt;if(game.chirpT<=0){game.chirpT=3.5+Math.random()*2;AudioSys.chirp(clamp(1-dist2(player.x,player.y,CAGE.x,CAGE.y)/50,0.1,1)*0.7);}}
-  updateHUD(dt);
+  updateHUD(dt);updateQuest();
 }
 var last=performance.now();
 function frame(now){

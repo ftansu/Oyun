@@ -3,7 +3,7 @@ import base64,io,json,glob,os,re
 from PIL import Image
 o={};t=0
 for f in sorted(glob.glob('ks/*.png')):
-    n=os.path.basename(f)[:-4];n=n if n.startswith('l') else 'd_'+n;b=io.BytesIO();Image.open(f).save(b,'WEBP',quality=80,alpha_quality=85,method=6);t+=b.tell();o[n]='data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
+    n=os.path.basename(f)[:-4];n=n if n.startswith(('l','mantar','zip','kayit','tel')) else 'd_'+n;b=io.BytesIO();Image.open(f).save(b,'WEBP',quality=80,alpha_quality=85,method=6);t+=b.tell();o[n]='data:image/webp;base64,'+base64.b64encode(b.getvalue()).decode()
 H={}
 for l in open('ks.log'):
     if l.startswith('HAND'):

@@ -190,10 +190,56 @@ def el():
         a=k/26*2*pi;tube([V((math.cos(a)*.44,.05+math.sin(a)*.40,.78)),V((math.cos(a)*.44,.05+math.sin(a)*.40,1.25))],.058,pd,3)
     tube([V((0,.05,.76)),V((0,.05,1.24))],.43,pd,10)
     return {}
+def rbox(c,sz,bev,m,R=None):
+    bm=bmesh.new();bmesh.ops.create_cube(bm,size=1);bm.transform(Matrix.Diagonal((*sz,1)));bmesh.ops.bevel(bm,geom=bm.edges[:]+bm.verts[:],offset=bev,segments=5,profile=.5,affect='EDGES')
+    bm.transform(Matrix.Translation(V(c))@(R.to_4x4() if R else Matrix()));me=D.meshes.new('k');bm.to_mesh(me);bm.free()
+    for p in me.polygons:p.use_smooth=True
+    me.materials.append(m);return link(D.objects.new('k',me))
+def mantar(col,nota):
+    H=.62 if nota else .42;rz=.62 if nota else .46;cz=H-.02;cap=mat('cap',lin(col),.32,.5,sss=.1,var=.10,bs=3);cr=mat('cr',lin('fff3dc'),.6,sss=.15);gi=mat('gi',lin('f3d9b0'),.7);wt=mat('wt',(.95,.94,.9),.45,.2)
+    blob([((0,0,.10),(.42,.42,.16)),((0,0,.3),(.30,.30,.3)),((0,0,H),(.36,.36,.2))],cr,.025,8)
+    ell((0,0,cz),(1,1,rz),cap,cut=((0,0,1),-.10),seg=64);ell((0,0,cz-.03),(.97,.97,.13),gi,seg=48)
+    def q(a,e,k=1.0):return V((math.cos(a)*math.cos(e)*k,math.sin(a)*math.cos(e)*k,cz+math.sin(e)*rz*k))
+    def spot(a,e,w):
+        p=q(a,e);n=V((p.x,p.y,(p.z-cz)/rz**2)).normalized();ell(p,(w,w,.03),wt,n.to_track_quat('Z','Y').to_matrix())
+    f=-pi/2
+    if nota:
+        for a,e,w in[(f-1.02,.32,.13),(f+1.02,.32,.13),(f-.75,.95,.10),(f+.8,.98,.11),(f-1.5,.5,.12),(f+1.5,.5,.12)]:spot(a,e,w)
+        S=lambda x,z:q(f+x,z,1.012) # yüzeyde nota işareti
+        p=S(-.17,.16);n=V((p.x,p.y,(p.z-cz)/rz**2)).normalized();ell(p,(.17,.125,.045),wt,n.to_track_quat('Z','Y').to_matrix())
+        tube([S(-.02,t) for t in np.linspace(.20,.80,9)],.055,wt);tube([S(-.02+.40*t,.80-.30*t*t-.04*t) for t in np.linspace(0,1,9)],[.075-.035*t for t in np.linspace(0,1,9)],wt)
+    else:
+        for a,e,w in[(f-.05,.42,.17),(f-.75,.30,.13),(f+.72,.26,.14),(f-.5,.95,.13),(f+.55,.92,.14),(f-1.35,.42,.12),(f+1.35,.45,.12),(f+.33,.04,.09),(f-.38,.03,.09)]:spot(a,e,w)
+    return {}
+def kayit(f,el_):
+    bd=mat('bd',lin('22b8b0'),.3,.6);bd2=mat('bd2',lin('fff1d6'),.4,.3);dk=mat('dk',lin('24303a'),.25,.8);wt=mat('wt',(.95,.94,.9),.35,.3);rd=mat('rd',lin('f0372f'),.25,.7,emit=.6);ye=mat('ye',lin('ffc928'),.35,.4);pk=mat('pk',lin('ff69ab'),.4,.3);gr=mat('gr',lin('9fb0b8'),.35,.2,metal=.6)
+    rbox((0,0,0),(1.9,.5,1.25),.16,bd);rbox((0,-.225,.13),(1.56,.1,.72),.05,bd2);rbox((0,-.27,.13),(1.36,.06,.52),.028,dk)
+    for sx in(-1,1):
+        c=V((sx*.34,-.31,.13));tube([c+V((0,.03,0)),c+V((0,-.03,0))],.19,wt,8);tube([c+V((0,-.02,0)),c+V((0,-.045,0))],.075,dk,8)
+        for k in range(3):
+            a=k/3*2*pi+f*2*pi/9;d=V((math.cos(a),0,math.sin(a)));tube([c+d*.06+V((0,-.045,0)),c+d*.165+V((0,-.045,0))],.028,dk)
+    tube([V((-.34,-.30,-.085)),V((0,-.305,-.10)),V((.34,-.30,-.085))],.018,ye)
+    ell((-.62,-.25,-.44),(.115,.07,.115),rd)
+    for k in range(3):rbox((-.28+k*.26,-.25,-.44),(.2,.09,.13),.035,[ye,wt,pk][k])
+    for i in range(3):
+        for j in range(2):ell((.52+i*.11,-.25,-.39-j*.11),(.034,.02,.034),dk)
+    tube([V((-.55,.05,.58)),V((-.52,.05,.86)),V((-.36,.05,.93)),V((.36,.05,.93)),V((.52,.05,.86)),V((.55,.05,.58))],.055,ye)
+    tube([V((-.78,-.02,.55)),V((-.80,-.04,.85))],.065,dk);ell((-.81,-.05,1.0),(.17,.17,.19),gr,seg=16);tube([V((-.955,-.05,.96)),V((-.81,-.21,.96)),V((-.665,-.05,.96)),V((-.81,.11,.96)),V((-.955,-.05,.96))],.022,ye)
+    if el_:
+        skin=mat('skin',lin('f4c6a2'),.5,sss=.12);pink=mat('pink',lin('ff69ab'),.85,sheen=.5,bump=.6,bs=14);pd=mat('pd',lin('e04a90'),.85,sheen=.4,bump=.7,bs=22)
+        for i in range(4):
+            z=.36-i*.21;P=bez((1.0,.25,z-.05),(1.13,-.36,z),(.70,-.33,z+.03));blob([(p,.115-.02*j/11) for j,p in enumerate(P)],skin,.025,4)
+        blob([((1.0,.28,.0),(.22,.24,.44)),((1.0,.3,-.45),(.22,.24,.35))],skin,.03,8)
+        P=[V((1.0+.14*t,.3,-.78-1.1*t)) for t in np.linspace(0,1,10)];blob([(p,.36+.012*i) for i,p in enumerate(P)],pink,.035,8);tube([V((.99,.3,-.66)),V((1.02,.3,-.92))],.345,pd,8)
+    return {}
 def render(pose):
     bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
     kind=pose.rstrip('0123456789')
     if kind=='el':h=el();fw,fh,pw,ph,mid,v=2.2,5.9,220,590,V((0,0,1.55)),V((0,-1,.0));k=2.2
+    elif kind in('mantar','zip'):
+        i=int(pose[-1]);h=mantar((['ff5660','ffb52e','4fdc74','4aaeff','c268ff'] if kind=='mantar' else ['ee3c58','9258ee'])[i],kind=='mantar')
+        fw,fh,pw,ph=(2.12,1.36,200,128) if kind=='mantar' else (2.12,.98,260,120);mid,v=V((0,0,.60 if kind=='mantar' else .42)),V((0,-1,.16));k=1.0
+    elif kind in('kayit','tel'):h=kayit(int(pose[-1]),kind=='tel');fw,fh,pw,ph=(2.2,2.0,220,200) if kind=='kayit' else (2.6,2.8,260,280);mid,v=(V((0,0,.27)),V((.12,-1,.22))) if kind=='kayit' else (V((.18,0,-.18)),V((0,-1,.18)));k=1.1
     elif kind in('limon','lback'):
         h=limon(pose);fw,fh,pw,ph=(1.2,1.0,120,100) if kind=='limon' else (1.3,1.3/1.2,120,100);k=.62
         mid,v=(V((.56,0,.49)),V((.42,-1,.12))) if kind=='limon' else (V((.5,0,.46)),V((-1,-.12,.18)))
